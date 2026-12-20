@@ -61,3 +61,31 @@ a verified supporting quotation and correct page reference.
 All 13 automated tests passed.
 
 Further live testing is required to assess reliability.
+
+### Additional Debugging and Improvements
+
+Diagnostic logging revealed intermittent HTTP 503
+and HTTP 504 errors during Gemini API requests.
+
+Code0 assisted with implementing diagnostic logging.
+I independently reviewed the proposed changes and
+verified the actual errors using server logs.
+
+I subsequently implemented:
+
+- Increased API timeout from 20 to 60 seconds.
+- Automatic retry for temporary server errors.
+- Randomized retry delay of 2–3 seconds.
+- Maximum of two generation attempts.
+- Preservation of evidence verification and fallback.
+
+### Verification
+
+Manually verified security deposit, rent due date,
+email notice and document summarization.
+
+All four requests returned Gemini-generated answers
+with matching source quotations during the latest test.
+
+Provider availability remains an external dependency.
+Citation completeness requires further improvement.

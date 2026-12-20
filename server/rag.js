@@ -121,6 +121,34 @@ const missing = {
     "Not found in the document. Try a term from the PDF or check the original pages.",
   sources: [],
 };
+
+async function generateWithRetry(ai, question, matches) {
+  const maxAttempts = 2;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await ai.generate(question, matches);
+
+    } catch (err) {
+      const status = err?.status;
+      const retryable = [500, 502, 503, 504].includes(status);
+
+      if (!retryable || attempt === maxAttempts) {
+        throw err;
+      }
+
+      console.warn("[RAG] Retrying Gemini request", {
+        status,
+        nextAttempt: attempt + 1,
+      });
+
+      const delay = 2000 + Math.floor(Math.random() * 1000);
+
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+}
+
 export async function respond(chunks, question, summary, ai) {
   let vector;
   if (ai && !summary && chunks[0].vector?.length) {
@@ -134,7 +162,8 @@ export async function respond(chunks, question, summary, ai) {
   if (!matches.length) return missing;
   if (ai) {
     try {
-      const result = await ai.generate(
+      const result = await generateWithRetry(
+        ai,
         summary
           ? "Summarize the main obligations, dates, money and termination terms."
           : question,
