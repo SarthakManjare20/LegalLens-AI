@@ -11,3 +11,53 @@ These are suggested tasks. No Code0 session is claimed. Open only the project fo
 | Check AI failures | Add a test for an out-of-range quote index and another for malformed model JSON. | Verify that neither case displays an unsupported generated answer. |
 
 For each activity actually completed, record the prompt, the suggestion, what you changed or rejected and why, the verification command or steps, observed result and optional commit reference. Replace the pending section in README with your experience. Do not report unused prompts as completed work.
+
+
+## Activity 1 – Application Architecture and RAG Analysis
+
+### Objective
+Understand the existing MERN architecture, database
+relationships and AI document processing pipeline.
+
+### Code0 Assistance
+Code0 analyzed the project structure, identified the
+technologies, explained MongoDB models and traced the
+document processing and retrieval workflow.
+
+### Independent Verification
+Reviewed server/app.js, server/rag.js and client/main.jsx
+to verify the API routes, database models, document
+chunking and quotation verification logic.
+
+### Outcome
+Improved understanding of the application architecture
+and identified areas requiring further investigation,
+particularly the AI response fallback mechanism.
+
+
+## Activity 2 – Debugging Gemini AI Response Failures
+
+### Objective
+Resolve the issue where individual questions returned
+local document excerpts instead of AI-generated answers.
+
+### Code0 Assistance
+Code0 analyzed the RAG pipeline and assisted in adding
+diagnostic logging for embedding, generation and JSON
+parsing failures.
+
+### Independent Verification
+I reviewed Code0's suggestions and rejected changes
+that introduced undefined imports, variable scope
+errors and potentially sensitive logging.
+
+The diagnostic logs revealed an HTTP 504 timeout.
+I increased the Gemini request timeout from 20 seconds
+to 60 seconds and tested the application again.
+
+### Outcome
+Successfully received a Gemini-generated answer with
+a verified supporting quotation and correct page reference.
+All 13 automated tests passed.
+
+Further live testing is required to assess reliability.

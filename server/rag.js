@@ -79,7 +79,7 @@ export function provider() {
   if (!process.env.GEMINI_API_KEY) return null;
   const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: { timeout: 20000 },
+    httpOptions: { timeout: 60000 },
   });
   return {
     async embed(texts) {
@@ -106,7 +106,12 @@ export function provider() {
           sources: sources.map((s) => s.text),
         }),
       });
-      return JSON.parse(result.text);
+      try {
+        return JSON.parse(result.text);
+      } catch {
+        console.error("[RAG] JSON_PARSE_FAILED");
+        throw Error();
+      }
     },
   };
 }
@@ -121,7 +126,9 @@ export async function respond(chunks, question, summary, ai) {
   if (ai && !summary && chunks[0].vector?.length) {
     try {
       [vector] = await ai.embed([question]);
-    } catch {}
+    } catch {
+      console.error("[RAG] EMBEDDING_FAILED");
+    }
   }
   const matches = summary ? chunks : rank(chunks, question, vector);
   if (!matches.length) return missing;
@@ -158,7 +165,15 @@ export async function respond(chunks, question, summary, ai) {
         answer: result.answer,
         sources,
       };
-    } catch {}
+    } catch (err) {
+      console.error("[RAG] GENERATION_OR_VALIDATION_FAILED", {
+        type: err instanceof SyntaxError ? "JSON_PARSE_FAILED" :
+              err instanceof TypeError ? "TYPE_ERROR" :
+              "OTHER_ERROR",
+        status: Number.isInteger(err?.status)
+          ? err.status : "UNKNOWN"
+      });
+    }
   }
   const sources = matches
     .slice(0, summary ? 6 : 3)
