@@ -1,3 +1,4 @@
+import Review from "./Review.jsx";
 import Pdf from "./Pdf.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -219,10 +220,14 @@ function Library({ docs, open, ai, run, busy, remove }) {
 function Desk({ doc, back, run, setDoc, busy }) {
   const [q, set] = useState(""),
     [page, go] = useState(1);
+  const [reviewing, showReview] = useState(false);
+  function analyze() {
+    run(async () => setDoc(await request("docs/" + doc._id + "/review", {})));
+  }
   const log = useRef();
   useEffect(() => {
-    log.current.scrollTop = log.current.scrollHeight;
-  }, [doc]);
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [doc, reviewing]);
   const url = "/api/docs/" + doc._id + "/pdf#page=" + page;
   function ask(question, summary = false) {
     run(async () => {
@@ -255,74 +260,107 @@ function Desk({ doc, back, run, setDoc, busy }) {
           <Pdf id={doc._id} page={page} go={go} total={doc.pages} />
         </section>
         <section className="chat">
-          <div className="bar">
-            <Sparkles /> Document chat{" "}
-            <small>
-              {doc.cloud
-                ? doc.semantic
-                  ? "GEMINI + VECTORS"
-                  : "GEMINI + KEYWORDS"
-                : "LOCAL SEARCH"}
-            </small>
+          <div className="switcher">
+            <button
+              aria-pressed={!reviewing}
+              onClick={() => showReview(false)}
+              disabled={busy}
+            >
+              <Sparkles /> Document chat
+            </button>
+            <button
+              aria-pressed={reviewing}
+              onClick={() => showReview(true)}
+              disabled={busy}
+            >
+              Clause review
+            </button>
+            {!reviewing && (
+              <>
+                <small>
+                  {doc.cloud
+                    ? doc.semantic
+                      ? "GEMINI + VECTORS"
+                      : "GEMINI + KEYWORDS"
+                    : "LOCAL SEARCH"}
+                </small>
+              </>
+            )}
           </div>
           {doc.skipped.length > 0 && (
             <span>No extracted text on pages {doc.skipped.join(", ")}</span>
           )}
-          <div ref={log} className="log">
-            {!doc.history.length && (
-              <>
-                <h2>Ask about this PDF</h2>
-                <p>
-                  {doc.cloud
-                    ? "Review AI answers against the quoted text."
-                    : "Find matching passages by keyword. No AI key required."}
-                </p>
-              </>
-            )}
-            {doc.history.map((h, i) => (
-              <div key={i}>
-                <div className="question">{h.question}</div>
-                <small>{h.mode}</small>
-                <p>{h.answer}</p>
-                {h.sources.map((s, j) => (
-                  <button className="quote" key={j} onClick={() => go(s.page)}>
-                    <b>Page {s.page} ↗</b>
-                    {s.quote}
-                  </button>
+          {reviewing ? (
+            <Review
+              report={doc.review}
+              cloud={doc.cloud}
+              busy={busy}
+              analyze={analyze}
+              go={go}
+            />
+          ) : (
+            <>
+              <div ref={log} className="log">
+                {!doc.history.length && (
+                  <>
+                    <h2>Ask about this PDF</h2>
+                    <p>
+                      {doc.cloud
+                        ? "Review AI answers against the quoted text."
+                        : "Find matching passages by keyword. No AI key required."}
+                    </p>
+                  </>
+                )}
+                {doc.history.map((h, i) => (
+                  <div key={i}>
+                    <div className="question">{h.question}</div>
+                    <small>{h.mode}</small>
+                    <p>{h.answer}</p>
+                    {h.sources.map((s, j) => (
+                      <button
+                        className="quote"
+                        key={j}
+                        onClick={() => go(s.page)}
+                      >
+                        <b>Page {s.page} ↗</b>
+                        {s.quote}
+                      </button>
+                    ))}
+                  </div>
                 ))}
               </div>
-            ))}
-          </div>
-          <div className="chips">
-            {["Notice period", "Security deposit"].map((t) => (
-              <button key={t} disabled={busy} onClick={() => ask(t)}>
-                {t}
-              </button>
-            ))}
-            <button disabled={busy} onClick={() => ask("", true)}>
-              {doc.cloud ? "Summarize" : "Preview text"}
-            </button>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              ask(q);
-            }}
-          >
-            <input
-              value={q}
-              maxLength={500}
-              onChange={(e) => set(e.target.value)}
-              placeholder="Ask about this document…"
-              aria-label="Question"
-            />
-            <button aria-label="Send" disabled={busy || !q.trim()}>
-              <ArrowUp />
-            </button>
-          </form>
-          <footer>
-            Check the original before relying on an answer. No legal advice.
-          </footer>
+              <div className="chips">
+                {["Notice period", "Security deposit"].map((t) => (
+                  <button key={t} disabled={busy} onClick={() => ask(t)}>
+                    {t}
+                  </button>
+                ))}
+                <button disabled={busy} onClick={() => ask("", true)}>
+                  {doc.cloud ? "Summarize" : "Preview text"}
+                </button>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  ask(q);
+                }}
+              >
+                <input
+                  value={q}
+                  maxLength={500}
+                  onChange={(e) => set(e.target.value)}
+                  placeholder="Ask about this document…"
+                  aria-label="Question"
+                />
+                <button aria-label="Send" disabled={busy || !q.trim()}>
+                  <ArrowUp />
+                </button>
+              </form>
+              <footer>
+                Check the original before relying on an answer. No legal advice.
+              </footer>
+            </>
+          )}
         </section>
       </div>
     </main>

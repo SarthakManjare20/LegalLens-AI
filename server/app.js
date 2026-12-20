@@ -1,3 +1,4 @@
+import { review } from "./review.js";
 import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -26,6 +27,7 @@ const Doc = mongoose.model(
       history: [mongoose.Schema.Types.Mixed],
       cloud: Boolean,
       semantic: Boolean,
+      review: mongoose.Schema.Types.Mixed,
     },
     { timestamps: true },
   ),
@@ -119,7 +121,7 @@ app.use("/api", async (req, res, next) => {
 app.get("/api/me", (req, res) =>
   res.json({ email: req.email, ai: Boolean(ai) }),
 );
-const fields = "name pages skipped history cloud semantic createdAt";
+const fields = "name pages skipped history cloud semantic review createdAt";
 app.get("/api/docs", async (req, res) =>
   res.json(
     await Doc.find({ owner: req.owner }, "name pages createdAt").sort({
@@ -186,6 +188,29 @@ app.get("/api/docs/:id/pdf", async (req, res) => {
 });
 app.delete("/api/docs/:id", async (req, res) =>
   res.json(await Doc.deleteOne(req.filter)),
+);
+app.post(
+  "/api/docs/:id/review",
+  rateLimit({
+    windowMs: 60000,
+    limit: 6,
+    message: { error: "Please wait before reviewing again." },
+  }),
+  async (req, res) => {
+    const doc = await Doc.findOne(
+      req.filter,
+      "chunks.text chunks.page cloud",
+    ).lean();
+    if (!doc) return fail(res, "Document not found", 404);
+    const report = await review(doc.chunks, Boolean(doc.cloud && ai));
+    const updated = await Doc.findOneAndUpdate(
+      req.filter,
+      { $set: { review: report } },
+      { returnDocument: "after" },
+    ).select(fields);
+    if (!updated) return fail(res, "Document no longer available", 404);
+    res.json(updated);
+  },
 );
 app.post(
   "/api/docs/:id/ask",

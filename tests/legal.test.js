@@ -1,3 +1,4 @@
+import { review, verify } from "../server/review.js";
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -104,6 +105,93 @@ test("another account cannot read, ask or delete", async () => {
       .deletedCount,
     0,
   );
+});
+const passages = [
+  { page: 7, text: "The deposit must be paid before handover." },
+];
+const proposed = {
+  index: 0,
+  priority: "Medium",
+  title: "Deposit",
+  quote: "The deposit must be paid before handover.",
+  explanation: "Check timing.",
+  question: "When is payment required?",
+};
+test("review uses source page, normalizes whitespace and removes duplicates", async () => {
+  const result = await review(passages, true, async () => [
+    { ...proposed, page: 99, quote: proposed.quote.replace("must", "  must ") },
+    proposed,
+  ]);
+  assert.equal(result.mode, "Gemini");
+  assert.equal(result.findings.length, 1);
+  assert.equal(result.findings[0].page, 7);
+});
+test("review rejects invented text, invalid priorities and bad indices", () => {
+  assert.deepEqual(
+    verify(
+      [
+        { ...proposed, index: 9 },
+        { ...proposed, quote: "A refund is guaranteed." },
+        { ...proposed, priority: "Safe" },
+        null,
+      ],
+      passages,
+    ),
+    [],
+  );
+});
+test("local review never contacts Gemini", async () => {
+  let calls = 0;
+  const output = await review(passages, false, async () => {
+    calls++;
+  });
+  assert.equal(calls, 0);
+  assert.equal(output.mode, "Local rules");
+  assert.deepEqual(output.findings, []);
+});
+test("AI outage falls back to clearly labeled local findings", async () => {
+  const output = await review(
+    [{ page: 1, text: "There is a termination fee of INR 100." }],
+    true,
+    async () => {
+      throw Error();
+    },
+  );
+  assert.equal(output.mode, "Local rules");
+  assert.equal(output.findings[0].priority, "High");
+});
+test("unverified AI quotes trigger fallback", async () => {
+  const output = await review(passages, true, async () => [
+    { ...proposed, index: -1 },
+  ]);
+  assert.equal(output.mode, "Local rules");
+  assert.match(output.reason, /verified/);
+});
+test("review persists independently of document chat", async () => {
+  const result = await post(a, "docs/" + id + "/review")
+    .send({})
+    .expect(200);
+  const report = result.body.review;
+  assert.equal(report.mode, "Local rules");
+  assert.equal(report.findings.length, 4);
+  assert.equal(report.findings.find((f) => f.title === "Handover").page, 2);
+  assert.equal(
+    report.findings.find((f) => f.title === "Notice requirements").page,
+    2,
+  );
+  assert.equal(
+    report.findings.find((f) => f.title === "Deposit and refund").page,
+    1,
+  );
+  const saved = (await a.get("/api/docs/" + id)).body;
+  assert.deepEqual(saved.review, report);
+  assert.equal(saved.history.length, 1);
+  await post(b, "docs/" + id + "/review")
+    .send({})
+    .expect(404);
+  await post(request(app), "docs/" + id + "/review")
+    .send({})
+    .expect(401);
 });
 test("history persists across sign-in, then deletion removes it", async () => {
   await post(a, "logout").expect(200);
