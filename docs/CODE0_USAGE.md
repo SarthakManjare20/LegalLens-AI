@@ -1,91 +1,23 @@
-# Code0 development worksheet
+# Using Code0 to develop LegalLens AI
 
-These are suggested tasks. No Code0 session is claimed. Open only the project folder and install the extension from https://marketplace.visualstudio.com/items?itemName=frigga.code0. Initialize Git, sign in and add this repository to Code0. Keep credentials and real documents out of prompts. Review each change before accepting.
+I used the Code0 extension in VS Code for the three tasks below. The second and third were part of the same debugging session. ChatGPT Codex also assisted with implementation and testing.
 
-| Task | Prompt to try | Independent check |
-|---|---|---|
-| Understand retrieval | Trace a notice period question from React through Express to the quote card. Explain how page numbers are assigned. | Compare the explanation to server/rag.js and page 2 of the sample. |
-| Improve search | Add a test for “How long before moving out?” in local mode. Propose a small synonym mapping and explain possible false positives. | Run the test before and after. Ensure “Parking?” still has no evidence. |
-| Review access control | Inspect how the API handles requests for another account’s document. Add a test for a malformed ID. | Confirm invalid IDs return 400 and a different owner cannot access the file. |
-| Improve the viewer | Add a keyboard-accessible control to jump to a typed page number. | Test pages 1, 2, 0 and 3 against the sample. Verify small-screen layout. |
-| Check AI failures | Add a test for an out-of-range quote index and another for malformed model JSON. | Verify that neither case displays an unsupported generated answer. |
+## 1. Trace the document workflow
 
-For each activity actually completed, record the prompt, the suggestion, what you changed or rejected and why, the verification command or steps, observed result and optional commit reference. Replace the pending section in README with your experience. Do not report unused prompts as completed work.
+I asked Code0 to inspect the project without editing files or reading credentials. It traced uploads, storage and chat through the React client, Express routes and MongoDB models.
 
+I compared its explanation with `client/main.jsx`, `server/app.js` and `server/rag.js`. I asked about notice in the sample lease and checked that the citation opened page 2. I also corrected one detail in the explanation. Gemini summarization receives all extracted chunks. The six-passage limit applies to the local summary preview.
 
-## Activity 1 – Application Architecture and RAG Analysis
+## 2. Diagnose why individual questions returned excerpts
 
-### Objective
-Understand the existing MERN architecture, database
-relationships and AI document processing pipeline.
+I asked Code0 to compare the question and summary paths. Its first diagnosis was a missing Gemini key. I checked the running app and the conditional fallback in `respond()`. A live summary had succeeded, and the warning about unavailable or unverified output only appears when an AI provider is present. I rejected that diagnosis.
 
-### Code0 Assistance
-Code0 analyzed the project structure, identified the
-technologies, explained MongoDB models and traced the
-document processing and retrieval workflow.
+The investigation narrowed the problem to generation or validation. The original empty catch block hid which step had failed, so I requested diagnostics before changing retrieval or weakening quote checks.
 
-### Independent Verification
-Reviewed server/app.js, server/rag.js and client/main.jsx
-to verify the API routes, database models, document
-chunking and quotation verification logic.
+## 3. Add and verify privacy-conscious error logging
 
-### Outcome
-Improved understanding of the application architecture
-and identified areas requiring further investigation,
-particularly the AI response fallback mechanism.
+Code0 proposed logging changes. I rejected a nonexistent logger import, an attempt to read a try-block variable from catch, and logging raw questions and provider messages. I accepted fixed event names and numeric HTTP status reporting instead.
 
+I reproduced failures on the sample lease. The server reported HTTP 503 and 504 without printing the question or PDF contents. I increased the request timeout from 20 to 60 seconds and added one retry for transient generation failures with a randomized delay of 2–3 seconds. These changes are in commit `d8f70fa`.
 
-## Activity 2 – Debugging Gemini AI Response Failures
-
-### Objective
-Resolve the issue where individual questions returned
-local document excerpts instead of AI-generated answers.
-
-### Code0 Assistance
-Code0 analyzed the RAG pipeline and assisted in adding
-diagnostic logging for embedding, generation and JSON
-parsing failures.
-
-### Independent Verification
-I reviewed Code0's suggestions and rejected changes
-that introduced undefined imports, variable scope
-errors and potentially sensitive logging.
-
-The diagnostic logs revealed an HTTP 504 timeout.
-I increased the Gemini request timeout from 20 seconds
-to 60 seconds and tested the application again.
-
-### Outcome
-Successfully received a Gemini-generated answer with
-a verified supporting quotation and correct page reference.
-All 13 automated tests passed.
-
-Further live testing is required to assess reliability.
-
-### Additional Debugging and Improvements
-
-Diagnostic logging revealed intermittent HTTP 503
-and HTTP 504 errors during Gemini API requests.
-
-Code0 assisted with implementing diagnostic logging.
-I independently reviewed the proposed changes and
-verified the actual errors using server logs.
-
-I subsequently implemented:
-
-- Increased API timeout from 20 to 60 seconds.
-- Automatic retry for temporary server errors.
-- Randomized retry delay of 2–3 seconds.
-- Maximum of two generation attempts.
-- Preservation of evidence verification and fallback.
-
-### Verification
-
-Manually verified security deposit, rent due date,
-email notice and document summarization.
-
-All four requests returned Gemini-generated answers
-with matching source quotations during the latest test.
-
-Provider availability remains an external dependency.
-Citation completeness requires further improvement.
+The next manual run returned cited answers about the deposit, due date and email notice, plus a summary. This result does not guarantee provider availability. I also noticed the deposit answer mentioned the refund deadline without quoting the sentence containing it. The interface keeps the original PDF available for checking such details.

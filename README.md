@@ -1,5 +1,9 @@
 # LegalLens AI
 
+[Open the live demo](https://legallens-wopi.onrender.com/) · [Code0 development notes](docs/CODE0_USAGE.md) · [Test report](docs/TEST_REPORT.md)
+
+Create a demo account with a unique password. Select **Try sample lease** to explore the fictional agreement. For AI answers, enable Gemini before importing the sample. Use fictional documents only.
+
 Review a text-based agreement with the original PDF beside the conversation. Select a citation to open the relevant page. Use the included fictional sample to evaluate the workflow. This prototype provides document information only. Consult a qualified professional for legal advice.
 
 ![Page two and a matching passage](docs/chat.png)
@@ -16,9 +20,11 @@ Use a Render Blueprint with the included render.yaml. Supply MONGODB_URI for a d
 
 ## Run locally
 
-Install Node.js 24 LTS and MongoDB Community Server. Start the MongoDB service on 127.0.0.1:27017. Compass alone is a client. Open the folder containing package.json in VS Code. In a terminal run
+Install Node.js 24 LTS and MongoDB Community Server. Start the MongoDB service on 127.0.0.1:27017. Compass alone is a client. For a fresh checkout, run the following commands. If you already have the repository open, start at `npm ci`.
 
 ```sh
+git clone https://github.com/SarthakManjare20/LegalLens-AI.git
+cd LegalLens-AI
 npm ci
 npm run demo
 ```
@@ -30,8 +36,9 @@ Open http://127.0.0.1:5000 and create a demo account. Use a fictional email and 
 1. Click **Try sample lease** to import the two-page fictional PDF. Alternatively upload sample/Willow-Lease.pdf.
 2. Ask **What is the notice period?** Check page 2 for 30 days. Click **Security deposit** to check INR 36,000 on page 1.
 3. Ask **Parking?** in local mode. There should be no supporting text.
-4. Return to the library, search for Willow, reopen the lease and verify history. Delete the sample and confirm it disappears.
-5. Try an invalid file and review the error. The upload limit is 5 MB, 35 pages, 95,000 extracted characters and 160 chunks.
+4. Choose **Clause review** and **Analyze clauses**. Filter by priority and click a quote to inspect the PDF. Use **Print / Save PDF** to export the report.
+5. Return to the library, search for Willow, reopen the lease and verify history. Delete the sample and confirm it disappears.
+6. Try an invalid file and review the error. The upload limit is 5 MB, 35 pages, 95,000 extracted characters and 160 chunks.
 
 ![Library](docs/library.png)
 
@@ -63,6 +70,7 @@ All routes below start with /api. Send the session cookie and X-LegalLens header
 | GET | /docs/:id | document metadata and chat |
 | GET | /docs/:id/pdf | original file |
 | POST | /docs/:id/ask | question string or summary=true |
+| POST | /docs/:id/review | analyze clauses and save the latest report |
 | DELETE | /docs/:id | delete owned record |
 
 ## Testing and limitations
@@ -73,13 +81,16 @@ No OCR, legal research or cross-document chat. Priorities are suggestions. Each 
 
 ## AI development experience
 
-Code0 in VS Code assisted these activities. ChatGPT Codex also helped implement and test the project.
+I used Code0 in VS Code for three tasks. The last two were part of one debugging session. ChatGPT Codex also helped implement and test the project.
 
-1. **Architecture review.** Code0 traced the React, Express and MongoDB flow. The sample lease confirmed page-linked retrieval and saved conversations. Summary generation uses all chunks. The six-passage limit applies only to the local summary fallback.
-2. **Debugging.** Code0 initially suspected a missing API key. A successful Gemini summary and the conditional fallback message contradicted that diagnosis. Diagnostic logging later showed HTTP 503 and 504 failures. After increasing the timeout and adding a bounded retry, the sample questions returned cited answers.
+| Task | Code0 contribution | Independent check and result |
+|---|---|---|
+| Trace the architecture | Mapped the upload, database and retrieval flow | I checked a page 2 citation and corrected the explanation of the summary preview limit. |
+| Diagnose chat fallbacks | Compared individual questions and summaries | A successful summary and the conditional warning ruled out the proposed missing-key explanation for those requests. |
+| Implement diagnostic logging | Proposed changes to the error handlers | I rejected unsafe logs and an out-of-scope variable. Fixed labels exposed 503 and 504 responses. After timeout and retry changes, the sample questions returned cited answers. |
 
-**Independent review during debugging.** Code0 proposed a missing logger import, logging raw questions and accessing a block-scoped result in catch. I rejected those edits and requested fixed diagnostic labels. The observed terminal messages exposed failure categories and numeric status without the document or question text. This review was part of the same debugging session.
+See [Code0 development notes](docs/CODE0_USAGE.md) for the specific edits and verification steps.
 
 ## Validation
 
-The expanded suite covers 19 cases including review persistence, isolated accounts and fabricated evidence. Run npm test with local MongoDB. Live API reliability is separate from mock-based tests. An exact quotation does not prove every claim in a generated explanation.
+All 19 automated tests passed locally. The [test report](docs/TEST_REPORT.md) separates automated checks from live Gemini testing.
