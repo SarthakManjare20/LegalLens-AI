@@ -1,0 +1,328 @@
+.work {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100dvh;
+  background: #f6f7f4;
+}
+.work aside {
+  background: linear-gradient(165deg, #122f30, #143f3b);
+  display: flex;
+  flex-direction: column;
+  padding: 34px 18px;
+  color: #fff;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+.work aside .brand {
+  padding: 0 9px;
+  gap: 9px;
+}
+.work aside > small {
+  color: #aac8bd;
+  margin: 56px 12px 16px;
+}
+.work aside button {
+  background: transparent;
+  justify-content: start;
+  color: #dae8e4;
+  padding: 13px;
+  font-weight: 500;
+  width: 100%;
+  margin: 4px 0;
+}
+.work aside button:hover,
+.work aside button[aria-pressed="true"] {
+  background: #2c5751;
+  color: white;
+}
+.work aside button[aria-pressed="true"] svg {
+  color: #96e0ba;
+}
+.identity {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  border-top: 1px solid #ffffff26;
+  padding-top: 14px;
+  gap: 8px;
+}
+.identity div {
+  border-radius: 50%;
+  background: #c3e5ce;
+  color: #183833;
+  min-width: 32px;
+  line-height: 32px;
+  text-align: center;
+}
+.identity span {
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.work .identity button {
+  width: auto;
+  margin-left: auto;
+  padding: 8px;
+}
+.work .library {
+  width: 100%;
+  max-width: 1150px;
+  padding: 40px 6%;
+  margin: 0 auto;
+}
+.worktop,
+.worktop span,
+.metrics,
+.metrics button,
+.record,
+.record button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.worktop {
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+.worktop span {
+  color: #346a5e;
+  gap: 6px;
+}
+.work h2 {
+  margin: 0;
+}
+.metrics {
+  margin-bottom: 25px;
+}
+.metrics button,
+.record,
+.empty {
+  border: 1px solid #dce4e0;
+  background: white;
+  border-radius: 14px;
+  padding: 20px;
+  color: #415952;
+  font-size: 14px;
+  font-weight: 400;
+}
+.metrics button {
+  flex: 1;
+  text-align: left;
+  align-items: start;
+  justify-content: start;
+}
+.metrics button svg:first-child,
+.record button:first-child svg {
+  background: #e1f3eb;
+  color: #206654;
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 10px;
+}
+.metrics button:nth-child(2) svg:first-child {
+  background: #e7edfa;
+  color: #445f95;
+}
+.metrics button:nth-child(3) svg:first-child {
+  background: #ffece4;
+  color: #9e4b30;
+}
+.metrics strong {
+  display: block;
+  color: #183c35;
+  font: 34px Georgia;
+}
+.metrics svg:last-child {
+  margin-left: auto;
+  color: #80918c;
+}
+.work .banner {
+  margin: 20px 0 32px;
+  background:
+    radial-gradient(ellipse at bottom right, #ceeadb, transparent 60%), #eaf4ee;
+  border: 1px dashed #8ab6a4;
+  gap: 20px;
+  padding: 27px;
+}
+.banner.drag {
+  outline: 3px solid #237a64;
+}
+.work .banner label {
+  font-size: 13px;
+}
+.work .banner button {
+  white-space: nowrap;
+}
+.record {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+}
+.record button {
+  background: white;
+  color: #244840;
+  padding: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.record span {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.record .status {
+  margin-left: auto;
+  background: #edf5ef;
+  color: #20604d;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.record button:last-child {
+  color: #6d807d;
+}
+.empty {
+  text-align: center;
+  padding: 36px;
+}
+.progress:before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fffa;
+  border-top-color: transparent;
+  margin-right: 10px;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.export {
+  margin-left: auto;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.printout {
+  display: none;
+}
+@media (max-width: 1020px) {
+  .work {
+    display: block;
+  }
+  .work aside {
+    position: static;
+    height: auto;
+    padding: 13px 4%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .work aside > small {
+    display: none;
+  }
+  .work aside nav {
+    display: flex;
+    grid-row: 2;
+    grid-column: 1/3;
+    overflow: auto;
+    gap: 4px;
+  }
+  .work aside button {
+    width: auto;
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 9px;
+  }
+  .identity {
+    border: 0;
+    padding: 0;
+  }
+  .identity span,
+  .identity div {
+    display: none;
+  }
+  .work .library {
+    padding: 25px 4%;
+  }
+}
+@media (max-width: 700px) {
+  .worktop {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .work h2 {
+    font-size: 32px;
+  }
+  .metrics {
+    gap: 5px;
+    align-items: stretch;
+  }
+  .metrics button {
+    display: block;
+    padding: 10px 7px;
+    font-size: 12px;
+  }
+  .metrics svg:last-child {
+    display: none;
+  }
+  .metrics strong {
+    font-size: 25px;
+  }
+  .work .banner {
+    padding: 18px;
+  }
+  .record {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .record button:first-child {
+    width: 100%;
+    justify-content: start;
+  }
+  .record .status {
+    margin: 4px auto 0 8px;
+  }
+  .work aside nav {
+    max-width: 92vw;
+  }
+  .work .row {
+    gap: 12px;
+  }
+  .work .search input {
+    padding: 8px;
+  }
+  .export {
+    margin: 0;
+  }
+}
+@media print {
+  header,
+  .title,
+  .desk,
+  .progress,
+  [role="alert"] {
+    display: none !important;
+  }
+  body {
+    background: white;
+    color: black;
+  }
+  .printout {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .printout article {
+    break-inside: avoid;
+    border-top: 1px solid #aac2bb;
+    padding: 16px 0;
+  }
+  .printout blockquote {
+    margin: 12px 0;
+    padding-left: 16px;
+    border-left: 3px solid #679b86;
+    font-family: Georgia;
+  }
+}

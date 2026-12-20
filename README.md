@@ -4,6 +4,16 @@ Review a text-based agreement with the original PDF beside the conversation. Sel
 
 ![Page two and a matching passage](docs/chat.png)
 
+## Features
+
+The dashboard tracks documents, saved reviews and files with high-priority findings. Upload a text PDF, ask questions, follow page citations, filter clause review priorities and print a saved review to PDF. The local fallback uses keyword rules. See [clause review](docs/CLAUSE_REVIEW.md).
+
+![Dashboard](docs/dashboard.png)
+
+## Render deployment
+
+Use a Render Blueprint with the included render.yaml. Supply MONGODB_URI for a dedicated Atlas database and GEMINI_API_KEY in Render. Add the service outbound ranges to Atlas network access. The blueprint generates a session secret. Check /healthz for database readiness. Never commit credentials. Only use fictional documents. Uploads are retained until deleted. Avoid sensitive data and monitor API usage. The service uses secure cookies over HTTPS in production.
+
 ## Run locally
 
 Install Node.js 24 LTS and MongoDB Community Server. Start the MongoDB service on 127.0.0.1:27017. Compass alone is a client. Open the folder containing package.json in VS Code. In a terminal run
@@ -13,7 +23,7 @@ npm ci
 npm run demo
 ```
 
-Open http://127.0.0.1:5000 and create a demo account. Use a fictional email and unique test password. No email is sent. The server listens on loopback only. Stop with Ctrl+C. After the first build, npm start starts the server. Run npm run demo again after editing React. A randomly generated signing key expires sessions on restart unless JWT_SECRET is configured.
+Open http://127.0.0.1:5000 and create a demo account. Use a fictional email and unique test password. No email is sent. Local mode listens on loopback. Stop with Ctrl+C. After the first build, npm start starts the server. Run npm run demo again after editing React. A randomly generated signing key expires sessions on restart unless JWT_SECRET is configured.
 
 ## Three-minute walkthrough
 
@@ -59,8 +69,17 @@ All routes below start with /api. Send the session cookie and X-LegalLens header
 
 Run `npm test` with local MongoDB running. The suite creates a unique temporary test database on localhost and drops that database after testing. See [test report](docs/TEST_REPORT.md).
 
-No OCR, risk scoring, legal research, or cross-document chat. Each question is independent. Scans or complex layouts may lose text. Search may miss paraphrases and may return irrelevant passages. No-match results do not establish that a clause is absent. Storage is not application-encrypted. This local prototype needs security, upload isolation, privacy and retention review before public hosting or use with confidential records.
+No OCR, legal research or cross-document chat. Priorities are suggestions. Each question is independent. Scans or complex layouts may lose text. Search may miss paraphrases and may return irrelevant passages. No-match results do not establish that a clause is absent. Storage is not application-encrypted. This assessment demo needs stronger isolation, quotas and retention controls before use with real records.
 
 ## AI development experience
 
-The initial implementation and tests were assisted by ChatGPT Codex. Code0 activities are pending. Complete the [Code0 worksheet](docs/CODE0_USAGE.md) in VS Code and summarize three to five real activities here before assessment submission.
+Code0 in VS Code assisted these activities. ChatGPT Codex also helped implement and test the project.
+
+1. **Architecture review.** Code0 traced the React, Express and MongoDB flow. The sample lease confirmed page-linked retrieval and saved conversations. Summary generation uses all chunks. The six-passage limit applies only to the local summary fallback.
+2. **Debugging.** Code0 initially suspected a missing API key. A successful Gemini summary and the conditional fallback message contradicted that diagnosis. Diagnostic logging later showed HTTP 503 and 504 failures. After increasing the timeout and adding a bounded retry, the sample questions returned cited answers.
+
+**Independent review during debugging.** Code0 proposed a missing logger import, logging raw questions and accessing a block-scoped result in catch. I rejected those edits and requested fixed diagnostic labels. The observed terminal messages exposed failure categories and numeric status without the document or question text. This review was part of the same debugging session.
+
+## Validation
+
+The expanded suite covers 19 cases including review persistence, isolated accounts and fabricated evidence. Run npm test with local MongoDB. Live API reliability is separate from mock-based tests. An exact quotation does not prove every claim in a generated explanation.

@@ -3,3 +3,9 @@ node_modules/
 *.log
 client/dist/
 coverage/
+
+*.patch
+.env.*
+!.env.example
+*.pem
+*.key

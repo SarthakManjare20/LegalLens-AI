@@ -36,6 +36,12 @@ const secret = process.env.JWT_SECRET || randomBytes(32).toString("hex");
 const ai = provider();
 const fail = (res, error, status = 400) => res.status(status).json({ error });
 export const app = express();
+const hosted = process.env.NODE_ENV === "production";
+if (hosted) app.set("trust proxy", 1);
+app.get("/healthz", (req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ready});
+});
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -97,7 +103,7 @@ app.post(
         {
           httpOnly: true,
           sameSite: "strict",
-          secure: req.secure,
+          secure: hosted || req.secure,
           maxAge: 28800000,
         },
       )
@@ -124,13 +130,17 @@ app.get("/api/me", (req, res) =>
 const fields = "name pages skipped history cloud semantic review createdAt";
 app.get("/api/docs", async (req, res) =>
   res.json(
-    await Doc.find({ owner: req.owner }, "name pages createdAt").sort({
+    await Doc.find(
+      { owner: req.owner },
+      "name pages createdAt cloud review.mode review.findings.priority",
+    ).sort({
       createdAt: -1,
     }),
   ),
 );
 app.post(
   "/api/docs",
+  rateLimit({ windowMs: 60000, limit: 5, message: {error:"Please wait before uploading another PDF."} }),
   multer({ limits: { files: 1, fileSize: 5 * 1024 * 1024, fields: 2 } }).single(
     "pdf",
   ),
